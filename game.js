@@ -141,6 +141,7 @@ function renderTitle(){
 let mode='solo';
 function openUnit(g,n){
  S.g=g;S.u=n;save();curUnit={g,n};show('unit');renderUnit();
+ try{const L=stageList(g,n),ss=L.map((_,i)=>S.stars[g+'-'+n+'-'+i]||0);CL.open({grade:g,unit:n,done:ss.filter(x=>x>0).length,starSum:ss.reduce((a,b)=>a+b,0),learned:stCount(g,n),total:unitPairs(g,n).total})}catch(e){}
 }
 function renderUnit(){
  const {g,n}=curUnit,U=C['g'+g][n-1],L=stageList(g,n);
@@ -158,6 +159,7 @@ function renderUnit(){
 const later=(fn,ms)=>{const g=G;setTimeout(()=>{if(G===g)fn()},ms)};
 function play(g,u,idx,ch){
  const spec=makeSpec(g,u,idx,ch);
+ try{CL.begin()}catch(e){}
  G={spec,mode:mode,cards:[],first:null,busy:true,over:false,paused:false,tries:0,score:0,combo:0,maxCombo:0,matched:0,missed:new Set(),seen:new Set(),newM:0,turn:0,scores:[0,0],time:spec.time,peeking:true,total:spec.pairs.length,t:null};
  if(spec.ch!=null||true){S.last=ch!=null?S.last:{g,u};save()}
  let cs=[];
@@ -342,6 +344,7 @@ function review(next){
 }
 function resultCard(win,stars,newBack){
  const sp=G.spec,r=$('#result'),duo=G.mode==='duo';
+ if(win&&!duo&&sp.ch==null){try{const L0=stageList(sp.g,sp.u),ss=L0.map((_,i)=>S.stars[sp.g+'-'+sp.u+'-'+i]||0);CL.round({grade:sp.g,unit:sp.u,round:sp.idx+1,stars:stars,done:ss.filter(x=>x>0).length,starSum:ss.reduce((a,b)=>a+b,0),learned:stCount(sp.g,sp.u),total:unitPairs(sp.g,sp.u).total,redo:G.newM})}catch(e){}}
  let html='';
  const unitDone=sp.ch==null,L=unitDone?stageList(sp.g,sp.u):[],hasNext=unitDone&&sp.idx+1<L.length;
  if(duo){
@@ -393,6 +396,7 @@ applyTheme();
 if(QS.get('g'))S.g=QS.get('g')==='6'?6:4;
 if(QS.get('p')==='2')mode='duo';
 renderTitle();
+try{CL.mount($('#clHost'));CL.ready(i=>{if(i.grade&&!QS.get('g')){S.g=i.grade;save();if($('#title').classList.contains('show'))renderTitle()}})}catch(e){}
 const qu=+QS.get('u');
 if(qu>=1&&qu<=12){openUnit(S.g,qu);if(QS.get('stage')!=null)play(S.g,qu,+QS.get('stage'),null)}
 else if(QS.get('c')!=null)play(S.g,0,0,+QS.get('c'));
