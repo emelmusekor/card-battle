@@ -261,7 +261,7 @@ a{color:inherit}
 #app[data-g="6"] .k-ko{background:linear-gradient(#fff8e6,#ffc874)}
 #app[data-g="6"] .k-en{background:linear-gradient(#f2f8ff,#8fb8ff)}
 
-.fxp{position:absolute;transform:translate(-50%,-50%);font-size:30px;font-weight:900;color:#ffe23f;text-shadow:0 3px 0 #a33,0 0 10px #fa0;pointer-events:none;z-index:8;animation:fxp .9s ease-out forwards}
+.fxp{position:absolute;transform:translate(-50%,-50%);font-size:30px;font-weight:900;color:#ffe23f;-webkit-text-stroke:5px #5a1d00;paint-order:stroke fill;text-shadow:0 3px 0 #5a1d00,0 0 12px #000;pointer-events:none;z-index:8;animation:fxp .9s ease-out forwards}
 @keyframes fxp{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
 .fxs{position:absolute;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:50%;pointer-events:none;z-index:8;animation:fxs .6s ease-out forwards}
 @keyframes fxs{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
