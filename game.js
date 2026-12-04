@@ -75,8 +75,10 @@ const themesFor=g=>THEMES.map((T,i)=>({T,i})).filter(x=>!x.T.g||x.T.g===g);
 const totalStars=()=>Object.values(S.s2).reduce((a,b)=>a+b,0)+Object.values(S.cs).reduce((a,b)=>a+b,0)+(S.legacy||0);
 const unlocked=i=>totalStars()>=THEMES[i].at;
 if(!THEMES[S.theme]||!unlocked(S.theme))S.theme=0;
-function backSVG(i){const T=THEMES[i];return `<svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><g fill="#fff" fill-opacity=".3">${T.m()}</g><circle cx="50" cy="65" r="17" fill="#fff" fill-opacity=".92"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="900" fill="${T.c[1]}" font-family="sans-serif">?</text></svg>`}
-const backCSS=i=>`linear-gradient(145deg,${THEMES[i].c[0]},${THEMES[i].c[1]})`;
+const DEF={4:{c:['#3fd081','#14804f'],m:()=>[[20,24,-35],[78,30,30],[26,98,25],[74,104,-30],[50,12,0]].map(([x,y,a])=>`<path d="M${x} ${y-14}Q${x+13} ${y} ${x} ${y+14}Q${x-13} ${y} ${x} ${y-14}Z" transform="rotate(${a} ${x} ${y})"/>`).join('')+'<circle cx="50" cy="118" r="7"/>'},6:{c:['#3a2fb8','#0f1a52'],m:()=>starP(18,22,5)+starP(80,18,4)+starP(86,70,5)+starP(14,70,4)+starP(26,112,6)+starP(76,112,4)+'<ellipse cx="50" cy="65" rx="40" ry="9" fill="none" stroke="#fff" stroke-width="4" transform="rotate(-20 50 65)"/>'}};
+const backT=(i,g)=>(i===0&&DEF[g])||THEMES[i];
+function backSVG(i,g){const T=backT(i,g);return `<svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><g fill="#fff" fill-opacity=".3">${T.m()}</g><circle cx="50" cy="65" r="17" fill="#fff" fill-opacity=".92"/><text x="50" y="75" text-anchor="middle" font-size="26" font-weight="900" fill="${T.c[1]}" font-family="sans-serif">?</text></svg>`}
+const backCSS=(i,g)=>{const T=backT(i,g);return `linear-gradient(145deg,${T.c[0]},${T.c[1]})`};
 function applyWorld(g,z){
  const p=W.palFor(g,z),a=$('#app');a.style.setProperty('--b2',p[0]);a.style.setProperty('--b1',p[1]);a.dataset.g=g;a.dataset.z=z;
  const key=g+'.'+z;if(applyWorld.k!==key){applyWorld.k=key;$('#scene').innerHTML=W.scene(g,z)}
@@ -232,7 +234,7 @@ function startRound(ri){
 }
 function mkCard(c){
  const d=document.createElement('div');d.className='cd'+(c.gold?' gold':'');
- d.innerHTML=`<div class="in"><div class="bk" style="background:${backCSS(S.theme)}">${backSVG(S.theme)}</div><div class="fr k-${c.k}"></div></div>`;
+ d.innerHTML=`<div class="in"><div class="bk" style="background:${backCSS(S.theme,G.spec.g)}">${backSVG(S.theme,G.spec.g)}</div><div class="fr k-${c.k}"></div></div>`;
  const fr=d.querySelector('.fr');
  if(c.sp)fr.innerHTML=SPSVG[c.sp];
  else{
@@ -301,7 +303,7 @@ function raceInit(n){
  G.rv=0;G.rvDone=0;G.rvEnd=0;G.rvAcc=0;G.rvN=n;
  const r=$('#race');if(!r)return;r.classList.toggle('on',!!G.race);
  if(!G.race){r.innerHTML='';return}
- if(!r.firstChild)r.innerHTML=`<i class="rt"></i><span class="rf">🏁</span><span class="rn rv">${bossArt(sp.g)}</span><span class="rn me">${meArt(sp.g)}</span>`;
+ if(!r.firstChild)r.innerHTML=`<i class="rt a"><b></b></i><i class="rt b"><b></b></i><span class="rf">🏁</span><span class="rn rv">${bossArt(sp.g)}</span><span class="rn me">${meArt(sp.g)}</span>`;
  G.rvBud=(sp.times?G.timeMax:G.timeMax/sp.boards.length)*0.86/n;G.rvNext=G.rvBud*1.2;raceDraw();
 }
 function raceTick(dt){
@@ -315,8 +317,8 @@ function raceTick(dt){
 function raceDraw(){
  const r=$('#race');if(!r||!G||!G.race||!G.rvN)return;
  const a=r.querySelector('.me'),b=r.querySelector('.rv');if(!a||!b)return;
- const f=x=>'calc((100% - 26px) * '+(Math.min(1,x/G.rvN)).toFixed(3)+')';
- a.style.left=f(G.matched);b.style.left=f(G.rv);b.classList.toggle('lead',G.rv>G.matched);
+ const f=x=>'calc((100% - 50px) * '+(Math.min(1,x/G.rvN)).toFixed(3)+')';
+ a.style.left=f(G.matched);b.style.left=f(G.rv);{const w=x=>'calc((100% - 12px) * '+(Math.min(1,x/G.rvN)).toFixed(3)+' + 14px)',fa=r.querySelector('.rt.a b'),fb=r.querySelector('.rt.b b');fa.style.width=G.matched?w(G.matched):'0';fb.style.width=G.rv?w(G.rv):'0';r.classList.toggle('near',G.rvN-Math.max(G.matched,G.rv)<=1)}b.classList.toggle('lead',G.rv>G.matched);
 }
 function fogMove(){
  const f=$('#fog');G.fgT=6;f.classList.add('on');
