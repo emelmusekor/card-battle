@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>짝꿍 카드 배틀</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="app">
+ <section id="title" class="screen show">
+  <div class="decor" id="decor"></div>
+  <header class="top"><div></div><div class="tools"><button id="bSfx" class="ib" aria-label="효과음"></button><button id="bVoice" class="ib" aria-label="영어 읽기"></button></div></header>
+  <div class="hero"><div class="mas" id="mas"></div>
+   <div class="logo"><span style="--c:#ff6b6b">짝</span><span style="--c:#ffb62e">꿍</span><span class="sp"></span><span style="--c:#37c871">카</span><span style="--c:#3aa0ff">드</span><span class="sp"></span><span style="--c:#c46bff">배</span><span style="--c:#ff6bb5">틀</span></div></div>
+  <div class="gradeRow"><button data-g="4" class="gb">4학년</button><button data-g="6" class="gb">6학년</button></div>
+  <div id="contRow"></div>
+  <div id="unitGrid"></div>
+  <div id="chalRow"></div>
+  <footer class="foot"><a href="teacher.html">선생님</a><a href="https://emelmusekor.github.io/play/">다른 게임</a></footer>
+ </section>
+
+ <section id="unit" class="screen">
+  <header class="top"><button id="uBack" class="pill">뒤로</button><div id="uTitle" class="stt"></div><button id="uColl" class="pill">모음집</button></header>
+  <div id="uBody"></div>
+ </section>
+
+ <section id="game" class="screen">
+  <header id="hud"></header>
+  <div id="boardWrap"><div id="board"></div><div id="banner"></div><div id="toast"></div></div>
+  <div id="combo"></div>
+  <div id="pauseBox" class="ov"><div class="card"><h2>멈춤</h2><button id="pResume" class="big">계속</button><button id="pQuit" class="pill">나가기</button></div></div>
+  <div id="readBox" class="ov"></div>
+  <div id="revBox" class="ov"></div>
+  <div id="result" class="ov"></div>
+ </section>
+
+ <section id="coll" class="screen">
+  <header class="top"><button id="cBack" class="pill">뒤로</button><div class="stt">모음집</div><span></span></header>
+  <div class="gradeRow tabs"><button data-t="b" class="gb on">카드 뒷면</button><button data-t="m" class="gb">메달</button></div>
+  <div id="collBody"></div>
+ </section>
+</div>
+<script src="content.js"></script>
+<script src="game.js"></script>
+</body></html>
