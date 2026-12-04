@@ -402,7 +402,7 @@ function matchOK(set,free){
  const rd=pr.say.join('  /  ');
  if(gold){sfx.gold();G.gotGold++;if(G.mode==='solo'){G.score+=300;toast('황금 카드! '+earnTok()+' +1')}else if(G.mode==='duo'){G.scores[G.turn]++;toast('황금 카드! +1점')}else{toast('황금 카드!')}}
  if(G.mode==='solo'){
-  G.score+=100+40*(G.combo-1);if(G.combo>=3){G.time=Math.min(G.timeMax,G.time+2)}
+  G.score+=100+40*(G.combo-1);fx(set,'+'+(100+40*(G.combo-1)),G.combo>=3?'#ff9a2e':'#ffe23f');{const m=$('#race .me');if(m){m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop')}}if(G.combo>=3){G.time=Math.min(G.timeMax,G.time+2)}
   if(G.combo>=2){const cb=$('#combo');cb.textContent=G.combo+' 콤보!';cb.classList.remove('show');void cb.offsetWidth;cb.classList.add('show');sfx.combo()}
   speakCard({say:pr.say[pr.say.length-1]===pr.say[0]?pr.say[0]:pr.say.join(' ')});if(!gold)toast(rd);updHud();
   if(G.matched>=G.total){if(G.race&&!G.rvEnd){G.rvEnd=1;if(!G.rvDone){G.raceW=(G.raceW||0)+1;G.score+=200;toast('내가 먼저! +200')}}return later(boardDone,700)}
@@ -431,8 +431,8 @@ function showRead(pr,done){
 }
 function boardDone2(){if(G.ri+1<G.spec.boards.length){banner('다음 판!',900);later(()=>startRound(G.ri+1),1000)}else win()}
 function miss(set){
- G.mm=null;sfx.miss();set.forEach(c=>c.el.classList.add('shake'));
- setTimeout(()=>set.forEach(c=>c.el.classList.remove('shake')),400/TS);
+ G.mm=null;sfx.miss();set.forEach(c=>c.el.classList.add('shake','bad'));
+ setTimeout(()=>set.forEach(c=>c.el.classList.remove('shake','bad')),400/TS);
  set.forEach(c=>{if(c.known)G.missed.add(c.pair.pid)});
  set.forEach(down);G.combo=0;
  if(G.spec.swap)swapTwo();
@@ -601,6 +601,9 @@ function fail(){
  G.cards.forEach(c=>{if(!c.done&&c.el){c.up=true;c.el.classList.add('up')}});
  later(()=>review(()=>resultCard(false,0,null)),2200);
 }
+function fx(set,txt,col){try{const g=$('#game').getBoundingClientRect();let x=0,y=0;set.forEach(c=>{const r=c.el.getBoundingClientRect();x+=r.left+r.width/2-g.left;y+=r.top+r.height/2-g.top});x/=set.length;y/=set.length;
+ if(txt){const e=document.createElement('b');e.className='fxp';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';if(col)e.style.color=col;$('#game').appendChild(e);setTimeout(()=>e.remove(),1000)}
+ set.forEach(c=>{const r=c.el.getBoundingClientRect(),cx=r.left+r.width/2-g.left,cy=r.top+r.height/2-g.top;for(let i=0;i<7;i++){const s=document.createElement('i');s.className='fxs';const a=i/7*6.283+Math.random()*.6,d=40+Math.random()*40;s.style.left=cx+'px';s.style.top=cy+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');s.style.background=['#ffe23f','#fff','#59e08a','#ff9ad5'][i%4];$('#game').appendChild(s);setTimeout(()=>s.remove(),700)}})}catch(e){}}
 function confetti(n){const cl=['#ff6b6b','#ffd23f','#59e08a','#3aa0ff','#c46bff'];for(let i=0;i<(n||36);i++){const s=document.createElement('i');s.className='cf';s.style.left=Math.random()*100+'%';s.style.background=cl[i%5];s.style.animationDuration=(1.4+Math.random()*1.6)+'s';s.style.animationDelay=Math.random()*.5+'s';$('#game').appendChild(s);setTimeout(()=>s.remove(),3500)}}
 /* 틀린 짝 한 번 더 */
 function review(next){
