@@ -242,3 +242,21 @@ a{color:inherit}
  .pchip{padding:3px 6px}
  .inv{display:block;margin:4px auto 0;width:max-content}
 }
+
+/* 라이벌 달리기 */
+#race{display:none;position:relative;height:42px;margin:0 18px 0;z-index:3}
+#race.on{display:block}
+#race .rt{position:absolute;left:0;right:14px;top:17px;height:7px;border-radius:5px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.5)}
+#race .rf{position:absolute;right:-6px;top:11px;font-size:20px;line-height:1}
+#race .rn{position:absolute;width:26px;height:26px;transition:left .45s cubic-bezier(.4,1.5,.6,1)}
+#race .me{top:0;z-index:2}
+#race .rv{top:16px}
+#race .rn svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+#race .rv.lead svg{filter:drop-shadow(0 0 6px #ff3d2e)}
+/* 영어는 찬 색, 우리말은 따뜻한 색 */
+.k-q,#app[data-g="6"] .k-q{background:linear-gradient(#eaf7ff,#9ad4f5)}
+.k-a,#app[data-g="6"] .k-a{background:linear-gradient(#e9f0ff,#a9bdff)}
+.k-h1{background:linear-gradient(#e6fffb,#9fe3e6)}
+.k-h2{background:linear-gradient(#f0eaff,#bdb2f5)}
+#app[data-g="6"] .k-ko{background:linear-gradient(#fff8e6,#ffc874)}
+#app[data-g="6"] .k-en{background:linear-gradient(#f2f8ff,#8fb8ff)}
