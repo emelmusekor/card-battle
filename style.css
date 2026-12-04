@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;height:100%;overflow:hidden;font-family:"Jua","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;background:#1c1b5e}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:manipulation;font-family:"Jua","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff;background:#1c1b5e}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 a{color:inherit}
 #app{position:fixed;inset:0;--b1:#1c1b5e;--b2:#4a2a8a;background:radial-gradient(ellipse at 50% 0,var(--b2),var(--b1) 75%)}
@@ -7,10 +7,10 @@ a{color:inherit}
 .screen.show{display:flex}
 .top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px;position:relative;z-index:3}
 .tools{display:flex;gap:8px}
-.ib{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;padding:0}
+.ib{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;padding:0}
 .ib svg{width:24px;height:24px}
 .ib.off{opacity:.45}
-.pill{background:rgba(255,255,255,.2);border-radius:20px;padding:8px 16px;font-size:16px;font-weight:700}
+.pill{background:rgba(255,255,255,.2);border-radius:24px;padding:8px 18px;min-height:46px;font-size:17px;font-weight:700}
 .pill:active,.big:active,.gb:active{transform:scale(.95)}
 .stt{font-size:20px;font-weight:800;text-align:center;flex:1;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .big{background:linear-gradient(#ffd23f,#ff9f1c);color:#4a2a00;border-radius:26px;padding:12px 30px;font-size:22px;font-weight:900;box-shadow:0 5px 0 #c26d00}
@@ -39,6 +39,7 @@ a{color:inherit}
 .ut:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .ut .n{position:absolute;top:-8px;left:-6px;background:#fff;color:#333;border-radius:14px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .ut .t{font-size:15px;font-weight:800;line-height:1.2;margin:8px 0 4px 8px;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.ut .t small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:2px}
 .ut .s{display:flex;justify-content:space-between;font-size:14px;font-weight:700;align-items:center}
 .ut .md{font-size:20px}
 #chalRow{display:flex;gap:10px;padding:6px 12px 2px;justify-content:center;position:relative;z-index:2;flex-wrap:wrap}
@@ -72,7 +73,7 @@ a{color:inherit}
 .hbar.low i{background:linear-gradient(#ff9a7d,#ff3d2e);animation:pulse .5s infinite}
 .hbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;text-shadow:0 1px 2px #000}
 @keyframes pulse{50%{opacity:.6}}
-.hst{background:rgba(255,255,255,.18);border-radius:14px;padding:4px 10px;font-weight:800;font-size:15px;white-space:nowrap;text-align:center;line-height:1.1}
+.hst{background:rgba(255,255,255,.18);border-radius:14px;padding:4px 10px;min-height:44px;font-weight:800;font-size:15px;white-space:nowrap;text-align:center;line-height:1.1}
 .hst small{display:block;font-size:11px;opacity:.8;font-weight:600}
 .pchip{flex:1;display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:18px;background:rgba(255,255,255,.12);border:3px solid transparent;transition:.2s;min-width:0}
 .pchip svg{width:38px;height:38px;flex:none}
@@ -108,6 +109,9 @@ a{color:inherit}
 @keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 #banner{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:40px;font-weight:900;pointer-events:none;text-shadow:0 4px 0 rgba(0,0,0,.45),0 0 16px #000a;opacity:0;z-index:4}
 #banner.show{opacity:1;animation:pop .3s}
+#banner.pk{top:-54px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:96%;font-size:24px;background:rgba(20,10,60,.92);border:3px solid #ffe23f;border-radius:26px;padding:4px 8px 4px 20px;text-shadow:none;display:flex;align-items:center;gap:12px;animation:none;pointer-events:auto;white-space:nowrap}
+#banner.pk button{background:linear-gradient(#59e08a,#2cb86a);color:#073;border-radius:20px;min-height:44px;padding:6px 16px;font-size:18px;font-weight:900;box-shadow:0 3px 0 #168a4a}
+.newrec{color:#ffe23f;font-weight:900;animation:pop .5s}
 #toast{position:absolute;left:8px;right:8px;bottom:6px;text-align:center;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s}
 #toast.show{opacity:1}
 #toast span{display:inline-block;background:rgba(20,10,60,.88);border:3px solid #ffe23f;border-radius:18px;padding:8px 16px;font-size:20px;font-weight:800;max-width:100%}

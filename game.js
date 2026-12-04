@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const QS=new URLSearchParams(location.search);
 window.onerror=(m,s,l)=>{document.title='ERR '+m+' @'+l};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const def=()=>({g:4,u:1,stars:{},mast:{},theme:0,sfx:true,voice:true,last:null});
+const def=()=>({g:4,u:1,stars:{},mast:{},theme:0,sfx:true,voice:true,last:null,best:{}});
 let S=def();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o)S=Object.assign(def(),o)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -126,7 +126,7 @@ function renderTitle(){
  const g=S.g,grid=$('#unitGrid');grid.innerHTML='';
  C['g'+g].forEach(u=>{
   const b=document.createElement('button');b.className='ut';b.style.setProperty('--h',(u.n*30+200)%360);
-  b.innerHTML=`<span class="n">${u.n}</span><div class="t">${u.titleKo}</div><div class="s"><span>🌟 ${stCount(g,u.n)}/${unitPairs(g,u.n).total}</span><span class="md">${medalOf(g,u.n)}</span></div>`;
+  b.innerHTML=`<span class="n">${u.n}</span><div class="t">${u.titleKo}<small>${u.title}</small></div><div class="s"><span>🌟 ${stCount(g,u.n)}/${unitPairs(g,u.n).total}</span><span class="md">${medalOf(g,u.n)}</span></div>`;
   b.onclick=()=>openUnit(g,u.n);grid.appendChild(b);
  });
  const lu=S.last&&S.last.g===g?S.last.u:null;
@@ -225,11 +225,11 @@ function place(){
  });
 }
 window.addEventListener('resize',()=>{if(G&&$('#game').classList.contains('show'))place()});
-function banner(t,ms){const b=$('#banner');b.textContent=t;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');if(ms)setTimeout(()=>b.classList.remove('show'),ms)}
+function banner(t,ms){const b=$('#banner');b.classList.remove('pk');b.textContent=t;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');if(ms)setTimeout(()=>b.classList.remove('show'),ms)}
 function toast(t){const e=$('#toast');e.innerHTML='<span></span>';e.firstChild.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2200)}
 function peek(){
  const sec=G.mode==='duo'?3+G.total*.25:2+G.total*.45;let left=Math.ceil(sec);
- const tick=()=>{if(!G||G.over)return;banner('외워요! '+left);left--;if(left<0){$('#banner').classList.remove('show');G.cards.forEach((c,i)=>setTimeout(()=>{c.up=false;c.el.classList.remove('up')},i*40));later(()=>{G.peeking=false;G.busy=false;G.t=setInterval(timer,100);if(G.mode==='duo')banner('파랑 친구 먼저!',900)},G.cards.length*40+400)}else later(tick,1000)};
+ const gg=G,tick=()=>{if(!G||G.over)return;if(G.skipPeek)left=-1;if(left>=0){const b=$('#banner');b.className='pk show';b.innerHTML='외워요! '+left+' <button id="skipPk">준비 끝!</button>';$('#skipPk').onclick=()=>{gg.skipPeek=true;tick()}}left--;if(left<0){if(G.pkDone)return;G.pkDone=true;$('#banner').classList.remove('show','pk');$('#banner').innerHTML='';G.cards.forEach((c,i)=>setTimeout(()=>{c.up=false;c.el.classList.remove('up')},i*40));later(()=>{G.peeking=false;G.busy=false;G.t=setInterval(timer,100);if(G.mode==='duo')banner('파랑 친구 먼저!',900)},G.cards.length*40+400)}else later(tick,1000)};
  tick();
 }
 function timer(){
@@ -237,6 +237,7 @@ function timer(){
  G.time-=.1;updHud();if(G.time<=0){G.time=0;updHud();fail()}
 }
 function flip(c){
+ if(G&&G.busy&&G.mm&&G.mode==='solo'&&!G.over&&!G.paused&&!c.up&&!c.done){const f=G.mm;G.mm=null;f()}
  if(!G||G.busy||G.over||G.paused||G.peeking||c.up||c.done)return;
  c.up=true;c.el.classList.add('up');sfx.flip();
  if(c.hz)return hazard(c);
@@ -244,7 +245,7 @@ function flip(c){
  G.seen.add(c);say(c.t);
  if(!G.first){G.first=c;return}
  const a=G.first,b=c;G.first=null;G.tries++;G.busy=true;updHud();
- if(a.grp===b.grp&&a.side!==b.side)later(()=>matchOK(a,b),500);else later(()=>miss(a,b),1000);
+ if(a.grp===b.grp&&a.side!==b.side)later(()=>matchOK(a,b),500);else{const job={d:0},go=()=>{if(!job.d){job.d=1;miss(a,b)}};G.mm=go;later(go,1000)}
 }
 function down(c){c.up=false;c.el.classList.remove('up')}
 function hazard(c){
@@ -292,7 +293,7 @@ function showRead(a,b,readT,sp,done){
  $('#rdOk').onclick=()=>{$('#readBox').classList.remove('show');if(done)return win();G.busy=false};
 }
 function miss(a,b){
- sfx.miss();[a,b].forEach(c=>{c.el.classList.add('shake')});
+ G.mm=null;sfx.miss();[a,b].forEach(c=>{c.el.classList.add('shake')});
  setTimeout(()=>[a,b].forEach(c=>c.el.classList.remove('shake')),400);
  [a,b].forEach(c=>{if(c.known)G.missed.add(c.pair.pid)});
  down(a);down(b);G.combo=0;
@@ -307,6 +308,7 @@ function win(){
   const t3=Math.ceil(p*(sp.g===4?1.7:1.5)),t2=Math.ceil(p*2.4);
   stars=G.tries<=t3?3:G.tries<=t2?2:1;if(stars<3&&G.time/sp.time>=.4)stars++;
   G.score+=Math.round(G.time)*5;
+  {const bk=sp.key,pb=(S.best&&S.best[bk])||0;G.prevBest=pb;if(!S.best)S.best={};if(G.score>pb){S.best[bk]=G.score;G.newRec=pb>0}}
   const before=totalStars(),old=S.stars[sp.key]||0;if(stars>old)S.stars[sp.key]=stars;
   const after=totalStars();TH_AT.forEach((t,i)=>{if(before<t&&after>=t)newBack=i});save();
  }
@@ -351,7 +353,7 @@ function resultCard(win,stars,newBack){
   const [a,b]=G.scores,w=a>b?'파랑 친구':b>a?'주황 친구':'';
   html=`<h2>${w?w+' 승리!':'무승부!'}</h2><div class="sub">파랑 ${a} : ${b} 주황</div><div class="sub">서로 읽은 말을 한 번 더 말해 봐요!</div>`;
  }else if(win){
-  html=`<h2>${stars===3?'대단해요!':stars===2?'잘했어요!':'성공!'}</h2><div class="stars">${[1,2,3].map(k=>`<i class="${stars>=k?'on':''}">★</i>`).join('')}</div><div class="sub">점수 ${G.score}${G.maxCombo>=2?' · 최고 '+G.maxCombo+' 콤보':''}</div>`;
+  html=`<h2>${stars===3?'대단해요!':stars===2?'잘했어요!':'성공!'}</h2><div class="stars">${[1,2,3].map(k=>`<i class="${stars>=k?'on':''}">★</i>`).join('')}</div><div class="sub">점수 ${G.score}${G.maxCombo>=2?' · 최고 '+G.maxCombo+' 콤보':''}${G.newRec?' <span class="newrec">새 기록!</span>':G.prevBest?' · 내 기록 '+G.prevBest:''}</div>`;
  }else{
   html=`<h2>아쉬워요!</h2><div class="sub">짝 ${G.matched}/${G.total}개를 찾았어요. 한 번 더 도전해요!</div>`;
  }
