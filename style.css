@@ -70,6 +70,9 @@ a{color:inherit}
 #hud{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:56px;position:relative;z-index:3}
 .hbar{flex:1;height:22px;border-radius:12px;background:rgba(0,0,0,.35);overflow:hidden;position:relative;border:2px solid rgba(255,255,255,.5)}
 .hbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7dff9a,#2cc65e);border-radius:10px;transition:width .1s linear}
+.hbar.rush{border-color:#ffe23f;box-shadow:0 0 12px #ff3d2e}
+.hbar.rush i{background:linear-gradient(#ffb36b,#ff3d2e)}
+.hearRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .hbar.low i{background:linear-gradient(#ff9a7d,#ff3d2e);animation:pulse .5s infinite}
 .hbar b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;text-shadow:0 1px 2px #000}
 @keyframes pulse{50%{opacity:.6}}

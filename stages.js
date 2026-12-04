@@ -5,6 +5,12 @@ const ctx={mast:{}};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const cache={};
 const strip=t=>t.replace(/[^A-Za-z']/g,'');
+/* 순서 힌트 가리기: 문장 첫 낱말 대문자·끝 구두점은 카드에서 숨김(이름·I 는 그대로) */
+const PROPER=(()=>{const s=new Set();['g4','g6'].forEach(g=>C[g].forEach(u=>u.sentences.forEach(x=>{const t=x.en.split(' ');t.forEach((w,i)=>{if(i>0&&!/[.?!]$/.test(t[i-1])&&/^[A-Z]/.test(w))s.add(strip(w))})})));return s})();
+const lowTok=t=>{const w=strip(t);if(/^I($|')/.test(w)||PROPER.has(w))return t;return t.replace(/^[A-Z]/,m=>m.toLowerCase())};
+const seqShow=toks=>toks.map((t,i)=>{const st=i===0||/[.?!]$/.test(toks[i-1]);const x=t.replace(/[.,?!]+$/,'');return st?lowTok(x):x});
+const lowSent=t=>t.split(' ').map((w,i,a)=>(i===0||/[.?!]$/.test(a[i-1]))?lowTok(w):w).join(' ');
+const dropEnd=t=>t.replace(/[.?!]+$/,'');
 function unitPairs(g,n){
  const k=g+'.'+n;if(cache[k])return cache[k];
  const U=C['g'+g][n-1],pre=k+'.';
@@ -15,7 +21,7 @@ function unitPairs(g,n){
  U.qa.forEach(x=>{qc[x.q]=(qc[x.q]||0)+1});
  U.qa.forEach(x=>{const id=x.q+'|'+x.a;if(seenQ.has(id))return;seenQ.add(id);const pid=pre+'qa.'+id,sub=qc[x.q]>1?x.ko[1]:'';qa.push({pid,base:'qa',kind:'qa',cards:[{k:'q',t:x.q,sub},{k:'a',t:x.a}],grp:pid,say:[x.q,x.a],ko:x.ko.join(' → '),keys:[x.a],rv:{p:x.q+(sub?'  ('+sub+')':''),a:x.a}})});
  const half=[];
- sent.forEach(s=>{const t=s.s.en.split(' ');if(t.length<2)return;const m=Math.ceil(t.length/2),h1=t.slice(0,m).join(' '),h2=t.slice(m).join(' ');half.push({pid:s.pid,base:'sent',kind:'half',cards:[{k:'h1',t:h1},{k:'h2',t:h2}],grp:s.pid,say:[s.s.en],ko:s.ko,keys:[h1,h2,s.s.en],rv:{p:h1,a:h2}})});
+ sent.forEach(s=>{const t=s.s.en.split(' ');if(t.length<2)return;const m=Math.ceil(t.length/2),h1=t.slice(0,m).join(' '),h2=t.slice(m).join(' ');half.push({pid:s.pid,base:'sent',kind:'half',cards:[{k:'h1',t:lowSent(h1),full:h1},{k:'h2',t:dropEnd(h2),full:h2}],grp:s.pid,say:[s.s.en],ko:s.ko,keys:[h1,h2,s.s.en],rv:{p:h1,a:h2}})});
  /* 파생 */
  const emo=[],tri=[],lw0=[],lw1=[],ls=[],spell=[],blank=[],tri6=[];
  word.forEach(p=>{
@@ -38,11 +44,11 @@ function unitPairs(g,n){
   toks.forEach((t,i)=>{const w=strip(t);if(w.length>bl){bl=w.length;bi=i}});
   if(bi>=0&&bl>=2){
    const word=strip(toks[bi]),shown=toks.map((t,i)=>i===bi?t.replace(word,'＿＿＿'):t).join(' ');
-   blank.push(Object.assign({},p,{kind:'blank',cards:[{k:'en',t:shown,sub:s.ko},{k:'a',t:word}],keys:[word.toLowerCase(),s.en,shown],word,shown,rv:{p:shown,a:word}}));
-   tri6.push(Object.assign({},p,{kind:'tri6',cards:[{k:'en',t:s.en},{k:'ko',t:s.ko},{k:'a',t:word}],keys:[word.toLowerCase(),s.en,s.ko],word,rv:{p:s.en,a:s.ko}}));
+   blank.push(Object.assign({},p,{kind:'blank',cards:[{k:'en',t:shown,sub:s.ko},{k:'a',t:lowTok(word),full:word}],keys:[word.toLowerCase(),s.en,shown],word,shown,rv:{p:shown,a:word}}));
+   tri6.push(Object.assign({},p,{kind:'tri6',cards:[{k:'en',t:s.en},{k:'ko',t:s.ko},{k:'a',t:lowTok(word),full:word}],keys:[word.toLowerCase(),s.en,s.ko],word,rv:{p:s.en,a:s.ko}}));
   }
  });
- const seq=sent.map(p=>({pid:p.pid,base:'sent',kind:'seq',tokens:p.s.en.split(' '),ko:p.ko,en:p.s.en,say:[p.s.en]}));
+ const seq=sent.map(p=>({pid:p.pid,base:'sent',kind:'seq',tokens:p.s.en.split(' '),show:seqShow(p.s.en.split(' ')),ko:p.ko,en:p.s.en,say:[p.s.en]}));
  return cache[k]={word,sent,qa,half,emo,tri,lw:[lw0,lw1],ls,spell,blank,tri6,seq,total:word.length+sent.length+qa.length,U};
 }
 const gradeWords=g=>[].concat(...C['g'+g].map(u=>unitPairs(g,u.n).word));
@@ -111,7 +117,7 @@ function makeSpec(g,u,idx,ch,endless){
  }
  const KM={triple:g===4?'tri':'tri6',emoji:'emo',listenW:'lw',listenS:'ls',bonus:'emo',swap:g===4?'word':'sent',fog:g===4?'word':'sent',shuffle:'word',ability:'word',mirror:'sent',review:'sent',boss:'word'};
  const kind=KM[k]||k;
- const spec={g,u,idx,ch,endless:!!endless,k,label,zone,x,gold:opts.gold?1:(['boss','seq','seq2','speed','bonus'].includes(k)?0:.4),swap:(opts.swap||k==='swap')?2:0,fogOn:!!opts.fog||k==='fog',shuf:(opts.shuf||k==='shuffle')?(g===4?14:10):0,mir:!!opts.mir||k==='mirror',m:(k==='triple')?3:2,key:endless?g+'-'+u+'-E':ch!=null?g+'-c'+ch:g+'-'+u+'-'+idx,P,solo:!!opts.solo,fam:'board'};
+ const spec={g,u,idx,ch,endless:!!endless,k,label,zone,x,gold:opts.gold?1:(['boss','seq','seq2','speed','bonus'].includes(k)?0:.4),swap:(opts.swap||k==='swap')?2:0,fogOn:!!opts.fog||k==='fog',shuf:(opts.shuf||k==='shuffle')?(g===4?22:18):0,mir:!!opts.mir||k==='mirror',m:(k==='triple')?3:2,key:endless?g+'-'+u+'-E':ch!=null?g+'-c'+ch:g+'-'+u+'-'+idx,P,solo:!!opts.solo,fam:'board'};
  if(k==='seq'||k==='seq2'){
   spec.fam='seq';const D=unitPairs(g,u);
   let L=D.seq.filter(s=>s.tokens.length>=3);if(L.length<4)L=D.seq.filter(s=>s.tokens.length>=2);
@@ -130,12 +136,12 @@ function makeSpec(g,u,idx,ch,endless){
   const pools=poolFor(g,k,u,0);
   spec.pool=pools;spec.np=g===4?5:6;
   spec.endless=!!endless;spec.gold=k==='bonus'?3:0;
-  spec.goal=endless?0:(g===4?8:10);spec.time=endless?40:(k==='bonus'?50:55);
+  spec.goal=endless?0:(g===4?8:10);spec.time=endless?40:(k==='bonus'?62:72);
   spec.boards=[[]];return spec;
  }
  if(ch==null){
   const used=new Set();
-  const np0=k==='ability'?(g===4?5:6):k==='boss'?(g===4?6:7):PP(g,kind||k);
+  const np0=k==='ability'?(g===4?5:6):k==='boss'?(g===4?6:7):PP(g,kind||k)-(spec.shuf?2:0);
   const nB=k==='boss'?3:(poolFor(g,k,u,0).length>=Math.round(np0*1.5)?3:2);
   boards=[];
   for(let ri=0;ri<nB;ri++){
@@ -150,12 +156,12 @@ function makeSpec(g,u,idx,ch,endless){
 
  spec.boards=boards;spec.kind=kind;
  const per=(PER[kind||'sent']||PER.sent)[g===4?0:1]||10;
- const mult=TM[k]||TM[kind]||1;
+ const mult=(TM[k]||TM[kind]||1)*(spec.shuf?1.2:1);
  const sp=Object.values(x).reduce((a,b)=>a+b,0);
- spec.times=boards.map(b=>Math.round(b.length*per*mult+(sp||k==='ability'?8:0)));
+ spec.times=boards.map(b=>Math.round(b.length*per*mult*1.3+(sp||k==='ability'?8:0)));
  spec.time=spec.times[0];
  spec.total=boards.reduce((a,b)=>a+b.length,0);
- if(k==='boss'){spec.skill=g===4?.45:.68;spec.turn=g===4?9:7}
+ if(k==='boss'){spec.skill=g===4?.35:.5;spec.turn=g===4?9:7}
  return spec;
 }
 return {ctx,unitPairs,gradeWords,gradeOf,STAGES,stageList,IC,makeSpec,pick,clash,shuffle,PP,prevUnit,poolFor};

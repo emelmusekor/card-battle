@@ -29,9 +29,18 @@ const sfx={
  gold:()=>[784,988,1319,1568].forEach((f,i)=>tone(f,.15,'sine',.13,i*.07)),
  pow:()=>tone(400,.3,'triangle',.12,0,1200)
 };
-const canSpeak=()=>S.voice&&'speechSynthesis' in window;
+let noSnd=false;
+const hasVoices=()=>{try{return speechSynthesis.getVoices().length>0}catch(e){return false}};
+try{speechSynthesis.getVoices()}catch(e){}
+const canSpeak=()=>S.voice&&!noSnd&&'speechSynthesis' in window;
+function setNoSnd(){
+ if(noSnd)return;noSnd=true;
+ if(G&&G.cards){G.cards.forEach(c=>{if(c.k==='snd'&&c.el){c.el.querySelector('.t').textContent=c.t}});place()}
+ const b=$('#bNoSnd');if(b)b.remove();
+ toast('글자로 보여 줄게요');
+}
 let voice=null;
-function say(t){if(!t||!canSpeak())return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=(G&&G.spec&&G.spec.g===6)?.92:.8;if(!voice){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
+function say(t){if(!t||!canSpeak())return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=(G&&G.spec&&G.spec.g===6)?.92:.8;let st=false;u.onstart=()=>{st=true};setTimeout(()=>{if(!st&&!hasVoices()&&G&&!G.over&&G.spec&&(G.spec.kind==='lw'||G.spec.kind==='ls'))setNoSnd()},2800);if(!voice){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}if(voice)u.voice=voice;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- 자료 ---------- */
 const unitPairs=B.unitPairs;
@@ -141,9 +150,17 @@ function renderUnit(){
 /* ---------- 게임 ---------- */
 const later=(fn,ms)=>{const g=G;setTimeout(function w(){if(G!==g)return;if(g.paused){setTimeout(w,200);return}fn()},ms/TS)};
 const FAM=()=>G.spec.fam;
+const FAILS={};
 function play(g,u,idx,ch,endless){
  if(G)clearInterval(G.t);
  const spec=B.makeSpec(g,u,idx,ch,endless);
+ const fl=Math.min(2,FAILS[spec.key]||0);
+ if(fl&&!endless&&mode!=='duo'){
+  if(spec.times)spec.times=spec.times.map(t=>Math.round(t*(1+.2*fl)));
+  if(spec.time)spec.time=Math.round(spec.time*(1+.2*fl));
+  if(spec.k==='boss'){spec.turn+=3*fl;spec.skill=spec.skill*(1-.12*fl)}
+  setTimeout(()=>toast(spec.k==='boss'?'이번엔 조금 더 여유가 있어요':'시간이 조금 늘었어요'),600);
+ }
  try{CL.begin()}catch(e){}
  const bossM=spec.k==='boss';
  G={spec,mode:bossM?'boss':(spec.solo||spec.fam==='speed'?'solo':mode),cards:[],fl:[],busy:true,over:false,paused:false,tries:0,score:0,combo:0,maxCombo:0,matched:0,totalM:0,missed:new Set(),seen:new Set(),newM:0,turn:0,scores:[0,0],time:spec.time,timeMax:spec.time,peeking:true,total:0,ri:0,t:null,tl:0,tsum:0,allPairs:[],gotGold:0,hearts:3,skipPeek:QS.has('auto'),m:spec.m};
@@ -208,7 +225,7 @@ function startRound(ri){
  G.cards=cs;G.nslots=cs.length;
  buildBoard();
  const noPeek=sp.kind==='lw'||sp.kind==='ls';
- if(noPeek){G.peeking=false;G.busy=false;banner(ri?'다음 판!':'귀 기울여요!',900);if(!G.listenUI)G.listenUI=1;setInfo(`<button class="pill" id="bHear">🔊 다시 듣기</button>`);$('#bHear').onclick=()=>say(G.lastSay);if(G.mode==='boss'||G.mode==='duo')turnStart();return}
+ if(noPeek){G.peeking=false;place();G.busy=false;banner(ri?'다음 판!':'귀 기울여요!',900);if(!G.listenUI)G.listenUI=1;setInfo(`<div class="hearRow"><button class="pill" id="bHear">🔊 다시 듣기</button>${canSpeak()?'<button class="pill" id="bNoSnd">소리가 안 나요</button>':''}</div>`);$('#bHear').onclick=()=>say(G.lastSay);if($('#bNoSnd'))$('#bNoSnd').onclick=setNoSnd;if(G.mode==='boss'||G.mode==='duo')turnStart();return}
  cs.forEach(c=>{c.up=true;c.el.classList.add('up')});
  peek();
 }
@@ -239,7 +256,7 @@ function fitFont(t,w,h,emo,sub){
  }return 9;
 }
 function place(){
- const bw=$('#boardWrap'),W0=bw.clientWidth,H=bw.clientHeight,n=G.nslots||G.cards.length,gap=8;
+ const bw=$('#boardWrap'),W0=bw.clientWidth,H=bw.clientHeight-((G.peeking&&G.spec.fam!=='speed')?50:0),n=G.nslots||G.cards.length,gap=8;
  let best=null;
  const cmax=W0>H*1.1?5:4;for(let c=(n>=9?3:2);c<=cmax;c++){const r=Math.ceil(n/c);let w=(W0-gap*(c-1))/c,h=(H-gap*(r-1))/r;w=Math.min(w,h*1.0,230);h=Math.min(h,w*1.5);const a=w*h;if(!best||a>best.a)best={c,r,w,h,a}}
  const {c,r,w,h}=best,ox=(W0-(c*w+gap*(c-1)))/2,oy=(H-(r*h+gap*(r-1)))/2;G.lay=best;
@@ -256,18 +273,21 @@ function toast(t){const e=$('#toast');e.innerHTML='<span></span>';e.firstChild.t
 function peek(){
  const sp=G.spec,n=G.cards.length/2;
  const sec=G.mode!=='solo'?3+n*.25:2+n*.45;let left=Math.ceil(sec);
- const gg=G,tick=()=>{if(!G||G!==gg||G.over)return;if(G.skipPeek)left=-1;if(left>=0){const b=$('#banner');b.className='pk show';b.innerHTML='외워요! '+left+' <button id="skipPk">준비 끝!</button>';$('#skipPk').onclick=()=>{gg.skipPeek=true;tick()}}left--;if(left<0){if(G.pkDone===G.ri+'.'+G.spec.key)return;G.pkDone=G.ri+'.'+G.spec.key;$('#banner').classList.remove('show','pk');$('#banner').innerHTML='';G.cards.forEach((c,i)=>setTimeout(()=>{c.up=false;c.el.classList.remove('up')},i*40/TS));later(()=>{G.peeking=false;G.busy=false;G.skipPeek=QS.has('auto');if(sp.fogOn)fogMove();if(sp.shuf)G.shT=sp.shuf;if(G.mode==='boss'||G.mode==='duo')turnStart()},G.cards.length*40+400)}else later(tick,1000)};
+ const gg=G,tick=()=>{if(!G||G!==gg||G.over)return;if(G.skipPeek)left=-1;if(left>=0){const b=$('#banner');b.className='pk show';b.innerHTML='외워요! '+left+' <button id="skipPk">준비 끝!</button>';$('#skipPk').onclick=()=>{gg.skipPeek=true;tick()}}left--;if(left<0){if(G.pkDone===G.ri+'.'+G.spec.key)return;G.pkDone=G.ri+'.'+G.spec.key;$('#banner').classList.remove('show','pk');$('#banner').innerHTML='';G.cards.forEach((c,i)=>setTimeout(()=>{c.up=false;c.el.classList.remove('up')},i*40/TS));later(()=>{G.peeking=false;place();G.busy=false;G.skipPeek=QS.has('auto');if(sp.fogOn)fogMove();if(sp.shuf)G.shT=sp.shuf;if(G.mode==='boss'||G.mode==='duo')turnStart()},G.cards.length*40+400)}else later(tick,1000)};
  tick();
 }
 function turnStart(){
  if(G.mode==='boss'){G.turn=0;G.tt=G.spec.turn;updHud();showTurnBar();banner('내 차례!',800)}
  else{G.turn=G.turn||0;updHud();banner((G.turn?'주황':'파랑')+' 친구 먼저!',900)}
 }
-function showTurnBar(){setInfo(`<div class="tbar"><i id="tfill"></i></div><div class="hearts" id="hearts">${'❤️'.repeat(G.hearts)}${'🖤'.repeat(3-G.hearts)}</div>`)}
+function showTurnBar(){setInfo(`<div class="tbar"><i id="tfill"></i></div><div class="hearts" id="hearts">${'❤️'.repeat(Math.max(0,G.hearts))}${'🖤'.repeat(Math.min(3,3-Math.max(0,G.hearts)))}</div>`)}
 /* 시계: 시간·안개·섞기·보스 */
 function tick(){
  if(!G||G.over||G.paused)return;const dt=.1*TS,sp=G.spec;
- if(G.mode==='solo'&&!G.peeking){G.time-=dt;if(G.time<=0){G.time=0;updHud();return sp.endless?endWin():fail()}updHud()}
+ if(G.mode==='solo'&&!G.peeking){
+  if(!G.busy)G.idleT=(G.idleT||0)+dt;let k=1;
+  if(G.idleT>6){k=Math.max(2.5,G.timeMax/15);if(!G.rush){G.rush=1;banner('서둘러요!',900);$('#hbar').classList.add('rush')}}
+  G.time-=dt*k;if(G.time<=0){G.time=0;updHud();return sp.endless&&G.matched>=3?endWin():fail()}updHud()}
  if(G.peeking)return;
  if(sp.shuf&&sp.fam==='board'){G.shT-=dt;if(G.shT<=3&&G.shT>0&&!G.busy&&Math.ceil(G.shT)!==G.shN){G.shN=Math.ceil(G.shT);banner('섞기 '+G.shN,700)}if(G.shT<=0){if(!G.busy){G.shT=sp.shuf;shuffleAll()}else G.shT=.2}}
  if(sp.fogOn){G.fgT=(G.fgT||0)-dt;if(G.fgT<=0)fogMove()}
@@ -285,7 +305,7 @@ function shuffleAll(){
 }
 function useTok(k){
  if(!G||G.over||G.paused||G.peeking||G.busy||G.mode!=='solo'||G.spec.fam!=='board')return;
- if(!(S.inv[k]>0))return;S.inv[k]--;save();sfx.pow();
+ if(!(S.inv[k]>0))return;calm();S.inv[k]--;save();sfx.pow();
  if(k==='time'){G.time+=8;G.timeMax=Math.max(G.timeMax,G.time);banner('+8초',700);updHud();return}
  G.busy=true;G.fl.forEach(down);G.fl=[];
  G.cards.forEach(c=>{if(!c.done){c.up=true;c.el.classList.add('up')}});
@@ -293,19 +313,21 @@ function useTok(k){
 }
 function earnTok(){const k=Math.random()<.5?'peek':'time';S.inv[k]=Math.min(9,S.inv[k]+1);save();return k==='peek'?'엿보기 카드 👁':'시계 카드 ⏱'}
 /* ---- 누르기 ---- */
+function calm(){G.idleT=0;if(G.rush){G.rush=0;const h=$('#hbar');if(h)h.classList.remove('rush')}}
 function onTap(c){
- if(!G)return;const f=G.spec.fam;
+ if(!G)return;calm();const f=G.spec.fam;
  if(f==='speed')return tapSpeed(c);if(f==='seq')return tapSeq(c);flip(c);
 }
 function speakCard(c){const t=c.say;if(t){G.lastSay=t;say(t)}}
 function flip(c){
+ if(G)calm();
  if(G&&G.busy&&G.mm&&G.mode==='solo'&&!G.over&&!G.paused&&!c.up&&!c.done){const f=G.mm;G.mm=null;f()}
  if(!G||G.busy||G.over||G.paused||G.peeking||c.up||c.done)return;
  if(G.mode==='boss'&&G.turn!==0)return;
  doFlip(c);
 }
 function doFlip(c){
- c.up=true;c.el.classList.add('up');sfx.flip();
+ G.idleBoss=0;c.up=true;c.el.classList.add('up');sfx.flip();
  if(c.sp)return special(c);
  c.known=G.cards.some(x=>G.seen.has(x)&&x.grp===c.grp&&x.side!==c.side&&!x.sp);
  G.seen.add(c);speakCard(c);
@@ -395,7 +417,7 @@ function miss(set){
 }
 /* ---- 보스 ---- */
 function bossTimeout(){
- G.hearts--;G.tt=null;G.fl.forEach(down);G.fl=[];G.combo=0;sfx.miss();showTurnBar();
+ G.hearts-=G.idleBoss?2:1;G.idleBoss=1;G.tt=null;G.fl.forEach(down);G.fl=[];G.combo=0;sfx.miss();showTurnBar();
  if(G.hearts<=0){G.busy=true;return fail()}
  G.busy=true;banner('시간 끝!',800);later(aiTurn,900);
 }
@@ -447,6 +469,7 @@ function addSpeedPair(s1,s2){
  G.cards.push(...cs);return cs;
 }
 function tapSpeed(c){
+ if(G)calm();
  if(!G||G.over||G.paused||c.done)return;
  if(!G.sel){G.sel=c;c.el.classList.add('sel');speakCard(c);sfx.flip();return}
  if(G.sel===c){c.el.classList.remove('sel');G.sel=null;return}
@@ -455,8 +478,8 @@ function tapSpeed(c){
 }
 function speedMiss(a,c){
  sfx.miss();[a,c].forEach(x=>x.el.classList.add('shake'));setTimeout(()=>[a,c].forEach(x=>x.el.classList.remove('shake')),400/TS);
- G.missed.add(a.pair.pid);G.missed.add(c.pair.pid);G.combo=0;const pen=G.spec.endless?4:3;G.time-=pen;banner('-'+pen+'초',600);updHud();
- if(G.time<=0){G.time=0;G.spec.endless?endWin():fail()}
+ G.missed.add(a.pair.pid);G.missed.add(c.pair.pid);G.combo=0;const pen=G.spec.endless?4:2;G.time-=pen;banner('-'+pen+'초',600);updHud();
+ if(G.time<=0){G.time=0;G.spec.endless&&G.matched>=3?endWin():fail()}
 }
 function speedMatch(a,c){
  const sp=G.spec,set=[a,c];set.forEach(x=>{x.done=true;x.el.classList.add('ok')});sfx.ok();
@@ -479,12 +502,13 @@ function seqRound(ri){
  const sp=G.spec,it=sp.boards[ri][0];G.item=it;G.nextIdx=0;G.total=it.tokens.length;G.matched=0;G.seqWrong=G.seqWrong||0;G.itemWrong=0;G.m=1;
  if(ri===0&&!G.timeSet){G.timeSet=1;G.time=G.timeMax=sp.time}
  G.allPairs.push({pid:it.pid,base:'sent',rv:{p:it.en,a:it.ko},say:it.say,ko:it.ko,cards:[]});
- const cs=it.tokens.map((t,i)=>({idx:i,k:'tok',t,e:'',sub:'',grp:'x',side:i,pair:{pid:it.pid},say:'',slot:0,up:true,done:false}));
- shuffle(cs);cs.forEach((c,i)=>c.slot=i);G.cards=cs;G.nslots=cs.length;
+ const cs=it.tokens.map((t,i)=>({idx:i,k:'tok',t:it.show[i],e:'',sub:'',grp:'x',side:i,pair:{pid:it.pid},say:'',slot:0,up:true,done:false}));
+ for(let tr=0;tr<60;tr++){shuffle(cs);let fx=0,run=0;cs.forEach((c,i)=>{if(c.idx===i)fx++;if(i&&cs[i-1].idx+1===c.idx)run++});if(cs.length<3?fx===0:fx<=(cs.length>=5?1:0)&&run<=(cs.length>=6?2:1))break}
+ cs.forEach((c,i)=>c.slot=i);G.cards=cs;G.nslots=cs.length;
  buildBoard();cs.forEach(c=>c.el.classList.add('up'));
  seqInfo();
  const gg=G;let left=Math.ceil(1.6+cs.length*.5);
- const tk=()=>{if(G!==gg||G.over)return;if(G.skipPeek)left=-1;if(left>=0){const b=$('#banner');b.className='pk show';b.innerHTML='외워요! '+left+' <button id="skipPk">준비 끝!</button>';$('#skipPk').onclick=()=>{gg.skipPeek=true;tk()}}left--;if(left<0){$('#banner').classList.remove('show','pk');$('#banner').innerHTML='';G.cards.forEach(c=>down(c));later(()=>{G.peeking=false;G.busy=false;G.skipPeek=QS.has('auto');if(G.mode==='duo')turnStart()},500)}else later(tk,1000)};
+ const tk=()=>{if(G!==gg||G.over)return;if(G.skipPeek)left=-1;if(left>=0){const b=$('#banner');b.className='pk show';b.innerHTML='외워요! '+left+' <button id="skipPk">준비 끝!</button>';$('#skipPk').onclick=()=>{gg.skipPeek=true;tk()}}left--;if(left<0){$('#banner').classList.remove('show','pk');$('#banner').innerHTML='';G.cards.forEach(c=>down(c));later(()=>{G.peeking=false;place();G.busy=false;G.skipPeek=QS.has('auto');if(G.mode==='duo')turnStart()},500)}else later(tk,1000)};
  G.peeking=true;tk();
 }
 function seqInfo(){
@@ -492,10 +516,11 @@ function seqInfo(){
  setInfo(`<div class="sq"><div class="sk">${esc(it.ko)}</div><div class="sd">${esc(done)} ${it.tokens.slice(G.nextIdx).map(()=>'<u>　　</u>').join(' ')}</div></div>`);
 }
 function tapSeq(c){
+ if(G)calm();
  if(!G||G.over||G.paused||G.peeking||G.busy||c.up||c.done)return;
  if(G.mode==='duo'&&false)return;
  const it=G.item;c.up=true;c.el.classList.add('up');sfx.flip();say(c.t);
- if(c.t===it.tokens[G.nextIdx]){
+ if(c.t===it.show[G.nextIdx]){
   c.done=true;G.nextIdx++;G.matched++;G.totalM++;sfx.ok();c.el.classList.add('ok');
   if(G.mode==='duo'){G.scores[G.turn]++;updHud()}else{G.score+=60+30*G.combo;G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo)}
   seqInfo();updHud();
@@ -526,7 +551,7 @@ function calcStars(){
  stars=G.tries<=t3?3:G.tries<=t2?2:1;if(stars<3&&ratio>=.4)stars++;return Math.min(3,stars);
 }
 function win(){
- if(G.over)return;finish();sfx.win();
+ if(G.over)return;delete FAILS[G.spec.key];finish();sfx.win();
  const sp=G.spec;let stars=0,newBack=null,tok='',dexNew=false;
  if(G.mode==='solo'||G.mode==='boss'){
   stars=calcStars();G.score+=Math.round(Math.max(0,G.time)*5);
@@ -547,7 +572,7 @@ function endWin(direct){
  confetti();banner('',1);later(()=>review(()=>resultCard(true,0,null)),900);
 }
 function fail(){
- if(G.over)return;finish();sfx.lose();banner(G.mode==='boss'?(G.hearts<=0?'시간 끝!':'졌어요!'):'시간 끝!',1400);
+ if(G.over)return;if(G.mode!=='duo'&&G.spec.ch==null)FAILS[G.spec.key]=(FAILS[G.spec.key]||0)+1;finish();sfx.lose();banner(G.mode==='boss'?(G.hearts<=0?'시간 끝!':'졌어요!'):'시간 끝!',1400);
  G.cards.forEach(c=>{if(!c.done&&c.el){c.up=true;c.el.classList.add('up')}});
  later(()=>review(()=>resultCard(false,0,null)),2200);
 }
@@ -597,7 +622,7 @@ function resultCard(win,stars,newBack){
  }else if(boss){
   html=`<h2>대결에서 졌어요!</h2><div class="sub">나 ${G.scores[0]} : ${G.scores[1]} 상대 · 다시 붙어요!</div>`;
  }else{
-  html=`<h2>아쉬워요!</h2><div class="sub">짝 ${G.totalM}/${G.totalAll}개를 찾았어요. 한 번 더 도전해요!</div>`;
+  html=`<h2>아쉬워요!</h2><div class="sub">${sp.fam==='speed'?(sp.goal?'목표 '+sp.goal+'개 중 '+G.totalM+'개':'짝 '+G.totalM+'개')+'를 찾았어요':'짝 '+G.totalM+'/'+G.totalAll+'개를 찾았어요'}. 한 번 더 도전해요!</div>`;
  }
  if(G.newM)html+=`<div class="sub">🌟 새로 익힌 것 +${G.newM}</div>`;
  if(G.tok)html+=`<div class="sub" style="color:#ffe23f">${G.tok} +1</div>`;
@@ -661,6 +686,19 @@ if(QS.has('auto')){
   if(G.over){const nx=$('#result.show #rNext');if(QS.has('all')&&$('#result.show')&&!G.autoNext){G.autoNext=1;const sp=G.spec;setTimeout(()=>{if(nx&&sp.idx+1<B.stageList(sp.g).length)nx.click();else document.title='ALLEND '+(window.AUTOLOG||[]).map(x=>x.k+':'+(x.win?'W':'L')).join(',')},300)}return}
   if(G.busy||G.paused||G.peeking||am==='idle')return;
   const fam=G.spec.fam;
+  if(am==='mid'){
+   if(Math.random()>Math.min(1,TS/15))return;
+   const ok=Math.random()<.75;
+   if(fam==='speed'){const un=G.cards.filter(c=>!c.done);if(!G.sel){tapSpeed(un[Math.random()*un.length|0]);return}const mt=un.find(c=>c!==G.sel&&c.grp===G.sel.grp&&c.side!==G.sel.side),ot=un.filter(c=>c!==G.sel&&c!==mt);tapSpeed(ok||!ot.length?mt:ot[Math.random()*ot.length|0]);return}
+   if(fam==='seq'){const it=G.item,un=G.cards.filter(c=>!c.up&&!c.done);if(!un.length)return;const m=un.find(c=>c.t===it.show[G.nextIdx]),ot=un.filter(c=>c!==m);tapSeq(ok||!ot.length?m:ot[Math.random()*ot.length|0]);return}
+   if(G.mode==='boss'&&G.turn!==0)return;
+   const un=G.cards.filter(c=>!c.done&&!c.up&&!c.sp);if(!un.length)return;
+   const know=G.cards.filter(c=>G.seen.has(c)&&!c.done&&!c.up&&!c.sp);
+   const pairOf=x=>know.find(y=>y!==x&&y.grp===x.grp&&y.side!==x.side&&!G.fl.some(f=>f.side===y.side));
+   if(G.fl.length){const f=G.fl[0],pr=know.find(y=>y.grp===f.grp&&y.side!==f.side);const rest=un.filter(c=>!G.fl.includes(c)&&!G.fl.some(x=>x.side===c.side&&G.m===2));const pool=rest.filter(c=>!G.seen.has(c));flip(pr&&Math.random()<.6?pr:(pool.length?pool:rest)[Math.random()*(pool.length||rest.length)|0]);return}
+   const kp=know.find(x=>pairOf(x));if(kp&&Math.random()<.6){flip(kp);return}
+   const fresh=un.filter(c=>!G.seen.has(c));flip((fresh.length?fresh:un)[Math.random()*(fresh.length||un.length)|0]);return;
+  }
   if(fam==='speed'){
    const un=G.cards.filter(c=>!c.done);
    if(am==='bad'){const a=un[0],b=un.find(c=>c.grp!==a.grp);tapSpeed(a);tapSpeed(b);return}
@@ -669,8 +707,8 @@ if(QS.has('auto')){
   }
   if(fam==='seq'){
    const it=G.item,un=G.cards.filter(c=>!c.up&&!c.done);if(!un.length)return;
-   if(am==='bad'){const w=un.find(c=>c.t!==it.tokens[G.nextIdx]);tapSeq(w||un[0]);return}
-   const m=un.find(c=>c.t===it.tokens[G.nextIdx]);if(m)tapSeq(m);return;
+   if(am==='bad'){const w=un.find(c=>c.t!==it.show[G.nextIdx]);tapSeq(w||un[0]);return}
+   const m=un.find(c=>c.t===it.show[G.nextIdx]);if(m)tapSeq(m);return;
   }
   if(G.mode==='boss'&&G.turn!==0)return;
   if(am==='hz'){const h=G.cards.find(c=>c.sp&&!c.up&&!c.done);if(h&&G.hzDone!==G.ri+'x'){G.hzDone=G.ri+'x';flip(h);return}}
