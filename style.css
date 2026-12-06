@@ -274,3 +274,25 @@ a{color:inherit}
 .cd.bad .fr{box-shadow:0 0 0 4px #ff3d2e,0 0 18px #ff3d2e;background-image:linear-gradient(rgba(255,60,50,.28),rgba(255,60,50,.28))}
 #race .me.hop{animation:hop .45s}
 @keyframes hop{40%{transform:translateY(-12px) scale(1.25)}}
+
+/* 라이벌 가로채기 */
+.cd.rvc,.cd.rvx{z-index:2}
+.cd .rvb{position:absolute;left:-9px;top:-13px;width:42px;height:42px;z-index:4;pointer-events:none;animation:rvb .45s infinite alternate}
+.cd .rvb svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+@keyframes rvb{to{transform:translateY(-5px) rotate(-8deg)}}
+.cd .rvr{position:absolute;left:9%;right:9%;bottom:8px;height:12px;border-radius:7px;background:rgba(0,0,0,.4);border:2px solid #fff;overflow:hidden;z-index:4;pointer-events:none}
+.cd .rvr b{display:block;height:100%;width:100%;background:linear-gradient(#ffc36b,#ff3d2e);transition:width .1s linear}
+.cd.rvc .fr,.cd.rvc.gold .fr{box-shadow:0 0 0 4px #ff5a3c,0 0 22px #ff5a3c;animation:rvg .5s infinite alternate}
+@keyframes rvg{to{box-shadow:0 0 0 7px #ffb03c,0 0 30px #ff5a3c}}
+.cd.rvc.hurry .rvr b{animation:pulse .3s infinite}
+.cd.rvx .fr,.cd.rvx.gold .fr{box-shadow:0 0 0 4px #ff5a3c,0 0 16px #ff5a3c}
+#race .rh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);background:rgba(20,10,60,.94);border:3px solid #ff8a5a;border-radius:18px;padding:5px 14px;font-size:18px;font-weight:900;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:5}
+#race .rh.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#race.duel .rv svg{animation:bob .4s infinite}
+#race .rv.hop{animation:hop .45s}
+#race .rv.hit{animation:rvhit .7s}
+@keyframes rvhit{25%{transform:translateX(-18px) rotate(-45deg) scale(.8)}55%{transform:translateX(-8px) rotate(25deg)}80%{transform:rotate(-10deg)}}
+.fxp{white-space:nowrap}
+.fxp.fxb{font-size:34px}
+.cd.snx .fr{filter:grayscale(.7) brightness(.7)}
+@media (max-width:520px){.fxp.fxb{font-size:25px}#race .rh{font-size:15px;padding:4px 10px}.cd .rvb{width:34px;height:34px;left:-6px;top:-10px}}
